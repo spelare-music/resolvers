@@ -1,0 +1,20 @@
+{
+    "name": "Last.fm Metadata",
+    "pluginName": "lastfm",
+    "author": "Thierry G\u00f6ckel, Enno Gottschalk",
+    "email": "thierry@strayrayday.lu",
+    "version": "0.2.2",
+    "website": "http://gettomahawk.com",
+    "description": "Open Last.fm track, album, and artist links in Tomahawk.",
+    "type": "resolver/javascript",
+    "manifest": {
+        "main": "contents/code/lastfm.js",
+        "scripts": [],
+        "icon": "contents/code/lastfm-icon.svg",
+        "iconWhite": "contents/images/iconWhite.png",
+        "iconBackground": "contents/images/iconBackground.png",
+        "resources": [
+            "contents/code/lastfm-icon.svg"
+        ]
+    }
+}

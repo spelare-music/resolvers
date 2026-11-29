@@ -1,0 +1,20 @@
+{
+    "name": "Deezer Previews",
+    "pluginName": "deezer",
+    "author": "Uwe and Enno",
+    "email": "uwelk@xhochy.com",
+    "version": "0.3.0",
+    "website": "https://www.deezer.com/",
+    "description": "Search and play public Deezer audio previews of up to 30 seconds.",
+    "type": "resolver/javascript",
+    "manifest": {
+        "main": "contents/code/deezer.js",
+        "scripts": [],
+        "icon": "contents/images/icon.png",
+        "iconWhite": "contents/images/iconWhite.png",
+        "iconBackground": "contents/images/iconBackground.png",
+        "resources": [
+            "contents/code/deezer.png"
+        ]
+    }
+}

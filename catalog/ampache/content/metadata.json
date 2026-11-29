@@ -1,0 +1,25 @@
+{
+    "name": "Ampache",
+    "pluginName": "ampache",
+    "author": "Dominik, Leo, Teo and Enno",
+    "email": "teo@kde.org",
+    "version": "0.5.0",
+    "website": "https://ampache.org/",
+    "description": "Search and play music from an Ampache server.",
+    "type": "resolver/javascript",
+    "manifest": {
+        "main": "contents/code/ampache.js",
+        "scripts": [],
+        "icon": "contents/images/icon.png",
+        "iconWhite": "contents/images/iconWhite.png",
+        "iconBackground": "contents/images/iconBackground.png",
+        "resources": [
+            "contents/code/config.ui",
+            "contents/code/ampache-icon.png",
+            "contents/code/ampache.png"
+        ]
+    },
+    "staticCapabilities": [
+        "configTestable"
+    ]
+}

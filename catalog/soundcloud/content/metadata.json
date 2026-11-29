@@ -1,0 +1,20 @@
+{
+    "name": "SoundCloud Metadata",
+    "pluginName": "soundcloud",
+    "author": "Thierry Göckel, Enno Gottschalk",
+    "email": "thierry@strayrayday.lu",
+    "version": "1.1.0",
+    "website": "https://soundcloud.com/",
+    "description": "Open public SoundCloud track links.",
+    "type": "resolver/javascript",
+    "manifest": {
+        "main": "contents/code/soundcloud.js",
+        "scripts": [],
+        "icon": "contents/images/icon.png",
+        "iconWhite": "contents/images/iconWhite.png",
+        "iconBackground": "contents/images/iconBackground.png",
+        "resources": [
+            "contents/code/soundcloud-icon.png"
+        ]
+    }
+}

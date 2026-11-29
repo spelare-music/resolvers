@@ -1,0 +1,17 @@
+{
+    "name": "NetEase",
+    "pluginName": "netease",
+    "author": "Anton Romanov",
+    "email": "",
+    "version": "0.2.0",
+    "website": "https://music.163.com/",
+    "description": "Find and play publicly streamable NetEase tracks and import playlist metadata.",
+    "type": "resolver/javascript",
+    "manifest": {
+        "main": "contents/code/netease.js",
+        "icon": "contents/images/logo.png",
+        "scripts": [],
+        "resources": []
+    },
+    "staticCapabilities": []
+}

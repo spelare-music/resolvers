@@ -1,0 +1,251 @@
+/* === This file is part of Tomahawk Player - <http://tomahawk-player.org> ===
+ *
+ *   Copyright 2012, Adrian Sampson <adrian@radbox.org>
+ *   Copyright 2013, Uwe L. Korn <uwelk@xhochy.com>
+ *   Copyright 2014, Enno Gottschalk <mrmaffen@googlemail.com>
+ *
+ *   Tomahawk is free software: you can redistribute it and/or modify
+ *   it under the terms of the GNU Lesser General Public License as
+ *   published by the Free Software Foundation, version 3.
+ *
+ *   Tomahawk is distributed in the hope that it will be useful, but
+ *   WITHOUT ANY WARRANTY; without even the implied warranty of
+ *   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ *   Lesser General Public License for more details.
+ *
+ *   You should have received a copy of the GNU Lesser General Public License
+ *   along with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+
+var BeetsResolver = Tomahawk.extend(Tomahawk.Resolver, {
+
+    apiVersion: 0.9,
+
+    settings: {
+        name: 'beets',
+        icon: 'beets-icon.png',
+        weight: 95,
+        timeout: 5
+    },
+
+    // Configuration.
+    getConfigUi: function () {
+        var uiData = Tomahawk.readBase64("config.ui");
+        return {
+            "widget": uiData,
+            "fields": [{
+                name: "server",
+                widget: "serverField",
+                property: "text"
+            }, {
+                name: "username",
+                widget: "usernameField",
+                property: "text"
+            }, {
+                name: "password",
+                widget: "passwordField",
+                property: "text"
+            }]
+        };
+    },
+
+    /**
+     * Defines this Resolver's config dialog UI.
+     */
+    configUi: [
+        {
+            id: "server",
+            type: "textfield",
+            label: "Server URL",
+            defaultValue: "http://localhost:8337/"
+        },
+        {
+            id: "username",
+            type: "textfield",
+            label: "Username"
+        },
+        {
+            id: "password",
+            type: "textfield",
+            label: "Password",
+            isPassword: true
+        }
+    ],
+
+    newConfigSaved: function (newConfig) {
+        Tomahawk.log("Invalidating cache");
+        var that = this;
+        beetsCollection.wipe({id: beetsCollection.settings.id}).then(function () {
+            Tomahawk.localStorage.removeItem("beets_trackCount");
+            Tomahawk.localStorage.removeItem("beets_albumCount");
+            that.init();
+        });
+    },
+
+    _sanitizeConfig: function (config) {
+        if (!config.server) {
+            config.server = "http://localhost:8337/";
+        } else {
+            var explicitScheme = /^https?:\/\//i.test(config.server);
+            var url = new URL(explicitScheme ? config.server : "http://" + config.server);
+            if (!explicitScheme && !url.port) {
+                url.port = 8337;
+            }
+            url.pathname = url.pathname.replace(/\/+$/, "") + "/";
+            config.server = url.toString();
+        }
+
+        return config;
+    },
+
+    init: function () {
+        var config = this.getUserConfig();
+        if (!config.server) {
+            return;
+        }
+        this._sanitizeConfig(config);
+        this._server = config.server;
+        this._username = config.username;
+        this._password = config.password;
+
+        this._ensureCollection();
+    },
+
+    _ensureCollection: function () {
+        var that = this;
+
+        return beetsCollection.revision({
+            id: beetsCollection.settings.id
+        }).then(function (result) {
+            var lastCollectionUpdate = window.localStorage["beets_last_collection_update"];
+            if (lastCollectionUpdate && lastCollectionUpdate == result) {
+                Tomahawk.log("Collection database has not been changed since last time.");
+                return that._fetchAndStoreCollection();
+            } else {
+                Tomahawk.log("Collection database has been changed. Wiping and re-fetching...");
+                Tomahawk.localStorage.removeItem("beets_trackCount");
+                Tomahawk.localStorage.removeItem("beets_albumCount");
+                return beetsCollection.wipe({
+                    id: beetsCollection.settings.id
+                }).then(function () {
+                    return that._fetchAndStoreCollection();
+                });
+            }
+        });
+    },
+
+    _fetchAndStoreCollection: function () {
+        var that = this;
+
+        var settings;
+        if (this._username && this._password) {
+            settings = {
+                username: this._username,
+                password: this._password
+            };
+        }
+
+        return Tomahawk.get(this._server + 'stats', settings).then(function (response) {
+            var trackCount = parseInt(response.items);
+            var albumCount = parseInt(response.albums);
+            if (window.localStorage["beets_trackCount"] != trackCount
+                || window.localStorage["beets_albumCount"] != albumCount) {
+                var msg = "";
+                if (window.localStorage["beets_trackCount"] != trackCount) {
+                    msg += "Track count has changed from " + window.localStorage["beets_trackCount"]
+                        + " to " + trackCount + ". ";
+                }
+                if (window.localStorage["beets_albumCount"] != albumCount) {
+                    msg += "Album count has changed from " + window.localStorage["beets_albumCount"]
+                        + " to " + albumCount + ". ";
+                }
+                Tomahawk.log(msg + "Updating collection ...");
+                return Tomahawk.get(that._server + "item/", settings).then(function (response) {
+                    var searchResults = [];
+                    response.items.forEach(function (item) {
+                        searchResults.push({
+                            artist: item.artist,
+                            artistDisambiguation: "",
+                            albumArtist: item.artist,
+                            albumArtistDisambiguation: "",
+                            album: item.album,
+                            track: item.title,
+                            albumpos: item.track,
+                            url: that._server + 'item/' + item.id + '/file',
+                            duration: Math.floor(item.length)
+                        });
+                    });
+                    return beetsCollection.wipe({id: beetsCollection.settings.id}).then(function () {
+                        return beetsCollection.addTracks({
+                            id: beetsCollection.settings.id,
+                            tracks: searchResults
+                        }).then(function (newRevision) {
+                            window.localStorage["beets_trackCount"] = trackCount;
+                            window.localStorage["beets_albumCount"] = albumCount;
+                            window.localStorage["beets_last_collection_update"] = newRevision;
+                        });
+                    });
+                });
+            } else {
+                Tomahawk.log("Track count is still " + trackCount
+                    + ". Album count is still " + albumCount
+                    + ". No collection update necessary.");
+                return beetsCollection.addTracks({
+                    id: beetsCollection.settings.id,
+                    tracks: []
+                });
+            }
+        }).then(function () {
+            Tomahawk.PluginManager.registerPlugin("collection", beetsCollection);
+        });
+
+    },
+
+    getStreamUrl: function (params) {
+        if (!this._username || !this._password || params.url.indexOf(this._server + "item/") !== 0) {
+            return params;
+        }
+        var credentials = CryptoJS.enc.Latin1.parse(this._username + ":" + this._password);
+        return {
+            url: params.url,
+            headers: {Authorization: "Basic " + credentials.toString(CryptoJS.enc.Base64)}
+        };
+    },
+
+    testConfig: function (config) {
+        config = this._sanitizeConfig(config);
+
+        var settings;
+        if (config.username && config.password) {
+            settings = {
+                username: config.username,
+                password: config.password
+            };
+        }
+
+        return Tomahawk.get(config.server + "stats", settings).then(function () {
+            return Tomahawk.ConfigTestResultType.Success;
+        }, function (xhr) {
+            if (xhr.status == 401 || xhr.status == 403) {
+                return Tomahawk.ConfigTestResultType.InvalidCredentials;
+            } else if (xhr.status == 404 || xhr.status == 0) {
+                return Tomahawk.ConfigTestResultType.CommunicationError;
+            } else {
+                return xhr.responseText.trim();
+            }
+        });
+    }
+});
+
+Tomahawk.resolver.instance = BeetsResolver;
+
+var beetsCollection = Tomahawk.extend(Tomahawk.Collection, {
+    resolver: BeetsResolver,
+    settings: {
+        id: "beets",
+        prettyname: "Beets",
+        description: BeetsResolver.server,
+        iconfile: "contents/images/icon.png",
+        trackcount: BeetsResolver.trackCount
+    }
+});

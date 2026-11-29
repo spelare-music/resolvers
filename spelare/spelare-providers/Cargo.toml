@@ -1,0 +1,32 @@
+[package]
+name = "spelare-providers"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+spelare-core = { version = "0.1.0", path = "../spelare-core" }
+librespot-core = { version = "0.8.0", default-features = false, features = ["native-tls"] }
+librespot-playback = { version = "0.8.0", default-features = false, features = ["native-tls"] }
+tidalrs = "0.4.1"
+soundcloud-rs = "0.11.0"
+tokio = { version = "1.0", features = ["macros", "rt", "sync", "time"] }
+anyhow = "1.0"
+async-trait = "0.1"
+reqwest = { version = "0.12", features = ["stream"] }
+oauth2 = { version = "5.0", default-features = false, features = ["reqwest"] }
+url = "2.5"
+urlencoding = "2.1"
+log = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+base64 = "0.21"
+flate2 = "1.1"
+sha1 = "0.10"
+sha2 = "0.10"
+rand = "0.8"
+ytmapi-rs = { version = "0.3.1", features = ["reqwest"] }
+reqwest_ytmusic = { package = "reqwest", version = "0.13", default-features = false }
+rusty_ytdl = { package = "youtui-vendored-rusty_ytdl", version = "0.7.4-youtui-vendored.4", path = "../vendor/youtui-vendored-rusty_ytdl", default-features = false, features = ["live", "default-tls"] }
+
+[dev-dependencies]
+tempfile = "3.8"
