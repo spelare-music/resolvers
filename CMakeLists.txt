@@ -1,3 +1,9 @@
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    cmake_minimum_required(VERSION 3.21.1)
+    project(SpelareResolvers LANGUAGES NONE)
+    set(TOMAHAWK_RESOLVER_INSTALL_DIR "share/tomahawk/resolvers" CACHE STRING "Resolver bundle install directory")
+endif()
+
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 
 set(TOMAHAWK_PROVIDER_HELPER "" CACHE FILEPATH "Prebuilt Spelare provider helper")

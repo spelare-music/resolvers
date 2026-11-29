@@ -1,0 +1,30 @@
+name: Resolver CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates cargo cmake git libssl-dev \
+            libwebkit2gtk-4.1-dev ninja-build pkg-config python3
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and stage resolver bundles
+        run: |
+          cmake -S . -B build -G Ninja
+          cmake --build build --parallel 2
+          cmake --install build --prefix "$PWD/build/stage"
+      - name: Test resolver helpers
+        run: |
+          cargo test --locked --workspace --manifest-path spelare/Cargo.toml
+          cargo test --locked --manifest-path spelare/spelare-botguard-helper/Cargo.toml
