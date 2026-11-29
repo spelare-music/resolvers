@@ -46,11 +46,17 @@ jobs:
           cargo test --locked --release --target-dir build/cargo-target --workspace --manifest-path spelare/Cargo.toml
           cargo test --locked --release --target-dir build/cargo-target --manifest-path spelare/spelare-botguard-helper/Cargo.toml
 
-  botguard:
+  native-bundles:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, macos-15-intel, windows-2025]
+        include:
+          - runner: macos-15
+            target: darwin-arm64
+          - runner: macos-15-intel
+            target: darwin-x86_64
+          - runner: windows-2025
+            target: windows-x86_64
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -64,15 +70,36 @@ jobs:
         run: |
           rustup default stable
           echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - name: Install NASM for the Windows provider build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command nasm -ErrorAction SilentlyContinue)) {
+            choco install nasm --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            "$env:ProgramFiles\NASM" >> $env:GITHUB_PATH
+          }
       - uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry
             build/cargo-target
-          key: botguard-${{ matrix.runner }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('spelare/spelare-botguard-helper/Cargo.lock') }}
-          restore-keys: botguard-${{ matrix.runner }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-
-      - name: Build and test BotGuard
+          key: native-resolvers-${{ matrix.runner }}-${{ steps.rust.outputs.version }}-${{ hashFiles('spelare/**/Cargo.lock') }}
+          restore-keys: |
+            native-resolvers-${{ matrix.runner }}-${{ steps.rust.outputs.version }}-
+            botguard-${{ matrix.runner }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-
+      - name: Build and stage resolver bundles
         run: |
-          cmake -S . -B build -G Ninja
-          cmake --build build --target resolver-botguard-helper
+          cmake -S . -B build -G Ninja -DTOMAHAWK_RESOLVER_TARGET=${{ matrix.target }}
+          cmake --build build --target resolver-bundles
+          cmake --install build --prefix build/stage
+      - name: Upload native resolver bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: spelare-resolvers-${{ matrix.target }}
+          path: build/stage/share/tomahawk/resolvers/*.axe
+          if-no-files-found: error
+          compression-level: 0
+      - name: Test BotGuard
+        run: |
           cargo test --locked --release --target-dir build/cargo-target --manifest-path spelare/spelare-botguard-helper/Cargo.toml
