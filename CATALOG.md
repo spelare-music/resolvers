@@ -75,6 +75,16 @@ requires a registered application and an OAuth token. Deezer’s public search
 returns short previews. Full subscription playback remains unverified.
 [SoundCloud playback API](https://developers.soundcloud.com/docs/)
 
+## Removed after the November 29 follow-up
+
+- 8tracks appears inactive. Its legacy mixes endpoint returned a Cloudflare challenge during the audit.
+- Amazon Music used a legacy web sign-in flow. The current developer API requires approved access.
+- Omnify Metadata links redirect to a sign-in page, and ProstoPleer search returns HTML instead of JSON.
+- Qobuz search rejects the bundled application ID.
+- Synology Audio Station used obsolete Tomahawk scripting APIs.
+- Jazz On Line required Python 2.7 and lacked a bundle manifest. A sample audio link failed over HTTP and HTTPS.
+- The catalog's App Engine auth proxy had no callers. The Spotify helper handles callbacks on loopback.
+
 ## Unpackaged integrations
 
 All of the manifest-based integrations below loaded in Qt 6.12.1. The public
@@ -84,14 +94,7 @@ paths. These sources are excluded from the shipped bundle list.
 
 | Integration | Current findings |
 | --- | --- |
-| 8tracks | The mixes endpoint returned an HTTP 403 Cloudflare challenge. The resolver expects the old sets and mixes API. Current search and playback remain unverified. |
-| Amazon Music | The old web sign-in adapter needs replacement. The developer API requires program access. [Amazon Music authentication](https://developer.amazon.com/docs/music/API_web_LWA.html) |
-| Omnify Metadata | The resolver targets `omni.fyi`, which redirects to an access-controlled sign-in page. Public links could not be verified. |
-| ProstoPleer | The website is reachable. The old browser-extension search route returned HTML rather than the result JSON expected by the resolver. |
-| Qobuz | The public share page returned a web app shell and the storefront returned HTTP 403. Track search requires an application key. [Qobuz API terms](https://static.qobuz.com/apps/api/QobuzAPI-TermsofUse.pdf) |
-| Synology Audio Station | The adapter calls obsolete Tomahawk scripting APIs. A compatible DSM instance with Audio Station and an account are needed to verify API discovery, login, and playback. [Audio Station client](https://github.com/geloczi/synologydotnet-audiostation) |
 | VKontakte | The audio search endpoint responded with a VK API error. An authorized account and a client eligible for the audio API are needed. |
-| Jazz On Line | The legacy resolver targets Python 2 and lacks an installer manifest. Its host failed TLS verification. |
 
 The JavaScript and stream-test examples loaded in Qt. They are developer
 fixtures and remain outside the shipped bundle list.
