@@ -111,3 +111,31 @@ jobs:
       - name: Test BotGuard
         run: |
           cargo test --locked --release --target-dir build/cargo-target --manifest-path spelare/spelare-botguard-helper/Cargo.toml
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, native-bundles]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: bundles
+          pattern: spelare-resolvers-*
+      - name: Publish desktop bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="bundles-$GITHUB_RUN_ID"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          for target in linux-x86_64 linux-arm64 darwin-arm64 darwin-x86_64 windows-x86_64; do
+            bundle="spelare-resolvers-$target"
+            (cd "bundles/$bundle" && zip -q "../$bundle.zip" ./*.axe ./spelare-charts*)
+          done
+          gh release create "$tag" bundles/*.zip --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest --title "Resolver bundles $GITHUB_RUN_NUMBER" \
+            --notes "Prebuilt desktop resolver bundles from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
