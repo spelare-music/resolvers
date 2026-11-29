@@ -7,7 +7,15 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     container: ubuntu:26.04
     steps:
       - name: Install dependencies
@@ -37,8 +45,8 @@ jobs:
       - name: Upload Linux resolver bundles
         uses: actions/upload-artifact@v4
         with:
-          name: spelare-resolvers-linux-x86_64
-          path: build/stage/share/tomahawk/resolvers/*.axe
+          name: spelare-resolvers-linux-${{ matrix.arch }}
+          path: build/stage/share/tomahawk/resolvers/
           if-no-files-found: error
           compression-level: 0
       - name: Test resolver helpers
@@ -97,7 +105,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: spelare-resolvers-${{ matrix.target }}
-          path: build/stage/share/tomahawk/resolvers/*.axe
+          path: build/stage/share/tomahawk/resolvers/
           if-no-files-found: error
           compression-level: 0
       - name: Test BotGuard

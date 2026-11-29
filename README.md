@@ -116,7 +116,7 @@ listening modes suppress submissions. [ListenBrainz user token](https://listenbr
 
 The player stores playlist links, watches local edits, and schedules sync.
 TIDAL's bundle handles playlist requests through its provider helper.
-ListenBrainz is built into the player from the native account implementation in
-`listenbrainz/`, so playlist sync uses the same token as listens and loves.
+ListenBrainz is built into the [player](https://github.com/spelare-music/player),
+so playlist sync uses the same token as listens and loves.
 Managed resolver bundles can declare a `playlistUrlPattern` in the manifest.
 Its first capture group supplies the playlist ID to the resolver's sync method.
