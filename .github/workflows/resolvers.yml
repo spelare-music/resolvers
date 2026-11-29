@@ -34,6 +34,13 @@ jobs:
           cmake -S . -B build -G Ninja
           cmake --build build --parallel 2
           cmake --install build --prefix "$PWD/build/stage"
+      - name: Upload Linux resolver bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: spelare-resolvers-linux-x86_64
+          path: build/stage/share/tomahawk/resolvers/*.axe
+          if-no-files-found: error
+          compression-level: 0
       - name: Test resolver helpers
         run: |
           cargo test --locked --release --target-dir build/cargo-target --workspace --manifest-path spelare/Cargo.toml
