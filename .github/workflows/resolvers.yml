@@ -19,6 +19,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Identify Rust toolchain
+        id: rust
+        run: echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            build/cargo-target
+          key: linux-26.04-resolvers-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('spelare/**/Cargo.lock') }}
+          restore-keys: linux-26.04-resolvers-${{ runner.arch }}-${{ steps.rust.outputs.version }}-
       - name: Build and stage resolver bundles
         run: |
           cmake -S . -B build -G Ninja
@@ -26,5 +36,36 @@ jobs:
           cmake --install build --prefix "$PWD/build/stage"
       - name: Test resolver helpers
         run: |
-          cargo test --locked --workspace --manifest-path spelare/Cargo.toml
-          cargo test --locked --manifest-path spelare/spelare-botguard-helper/Cargo.toml
+          cargo test --locked --release --target-dir build/cargo-target --workspace --manifest-path spelare/Cargo.toml
+          cargo test --locked --release --target-dir build/cargo-target --manifest-path spelare/spelare-botguard-helper/Cargo.toml
+
+  botguard:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Select Rust toolchain
+        id: rust
+        run: |
+          rustup default stable
+          echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            build/cargo-target
+          key: botguard-${{ matrix.runner }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('spelare/spelare-botguard-helper/Cargo.lock') }}
+          restore-keys: botguard-${{ matrix.runner }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-
+      - name: Build and test BotGuard
+        run: |
+          cmake -S . -B build -G Ninja
+          cmake --build build --target resolver-botguard-helper
+          cargo test --locked --release --target-dir build/cargo-target --manifest-path spelare/spelare-botguard-helper/Cargo.toml

@@ -31,11 +31,19 @@ cmake --build build --target resolver-bundles
 ```
 
 Building requires Python 3.10 or newer and a current Rust toolchain. On Linux,
-install OpenSSL and WebKitGTK 4.1 development packages. On Windows,
-BotGuard uses the WebView2 runtime. Set `TOMAHAWK_PROVIDER_HELPER` and
-`TOMAHAWK_BOTGUARD_HELPER` to package prebuilt binaries. Cross-builds
-also require `TOMAHAWK_RESOLVER_TARGET`, such as `windows-x86_64` or
-`darwin-arm64`.
+install OpenSSL and WebKitGTK 4.1 development packages. BotGuard uses WKWebView
+on macOS and the WebView2 runtime on Windows.
+
+Build just BotGuard with `cmake --build build --target resolver-botguard-helper`.
+Cargo reuses release dependencies in the CMake build directory's `cargo-target`
+directory. Set `TOMAHAWK_RESOLVER_CARGO_TARGET_DIR` to an absolute path to reuse
+that directory across build trees on the same platform and toolchain. CMake takes
+its default from `CARGO_TARGET_DIR` when the environment variable is set.
+
+Set `TOMAHAWK_PROVIDER_HELPER` and `TOMAHAWK_BOTGUARD_HELPER` to package
+prebuilt binaries. Cross-builds also require `TOMAHAWK_RESOLVER_TARGET`,
+such as `windows-x86_64` or
+`darwin-arm64`. Build separate macOS bundle sets for Apple Silicon and Intel.
 
 ## TIDAL
 
